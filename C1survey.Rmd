@@ -1,0 +1,131 @@
+---
+title: "C1survey"
+output: html_document
+date: "2025-08-27"
+---
+ Import class one survey data from our Github site (https://github.com/kijohnson/Advanced-Data-Analysis) (The dataset is called ‘Class 1 Survey Fall 2025 2.csv’), calling the R dataframe that you create C1survey.
+```{r setup, include=FALSE}
+#import survey
+C1survey <-
+ read_csv("~/Downloads/Class 1 Survey Fall 2025 2(2).csv")
+  
+knitr::opts_chunk$set(echo = TRUE)
+```
+Determine: a. the number of observations (i.e. the number of people who filled out the survey) and b. the number of variables in the dataframe.
+```{r setup, include=FALSE}
+#determining obs and var
+summary(C1survey)
+#58 #27
+```
+3. a. Rename the column variables to something shorter and that is descriptive of what the variable is about (for example like_dogs for the ‘Do you like dogs?’ question variable) and b. Display that they are renamed. Hints: You can use either the rename_with function or the names function. The list of names for time is:
+```{r setup, include=FALSE}
+#rename columns
+colnames(C1survey) <- c("id", "like_cats", "like_dogs", "have_desert", "slogan", "fav_day", "larkORowl", "fav_food", "fav_drink", "fav_season", "fav_month", "hobby", "program", "specialization", "stat_software", "R_exp", "coding_comfort", "coding_length", "top_three", "public_health_interest", "fav_num", "bday", "bmonth", "country", "state", "city", "highest_educ_level")
+print(C1survey)
+```
+Write code to determine and display the number of factor, integer, numerical, and character variables there are in the C1survey dataset. Suggestion: Try to ask ChatGPT for a solution if you are unsure. There is a really short answer to this but we want to see what students come up with!
+```{r setup, include=FALSE}
+#count variables
+variable_counts <- C1survey %>%
+  summarise(
+    num_factors = sum(map_lgl(., is.factor)),
+    num_integers = sum(map_lgl(., is.integer)),
+    num_numericals = sum(map_lgl(., is.numeric)), 
+    num_characters = sum(map_lgl(., is.character))
+  )
+
+# Display the counts
+print(variable_counts)
+```
+5. a. Using code, check the bday and bmonth variables for any unusual or missing values (hint: use table function). If you find any, b. describe what you will do with the unusual values in a comment before or immediately following the code that does it, and c. after you have cleaned up any unusual values, find the median bday and month. *Note: please make sure that your bday and month variables are numeric before doing statistics
+```{r setup, include=FALSE}
+#checking for unusual values 
+table(C1survey$bday, useNA = "always") 
+table(C1survey$bmonth, useNA = "always") 
+# i will edit the variables to all either be the month number or the day number
+C1survey$bday[C1survey$bday == "24-Jun"] <- 24
+C1survey$bday[C1survey$bday == "August 2nd 1997"] <- 2
+C1survey$bday[C1survey$bday == "15-Nov"] <- 15
+C1survey$bday[C1survey$bday == "June 2nd"] <- 2
+
+C1survey$bmonth[C1survey$bmonth == "August"] <- 8
+C1survey$bmonth[C1survey$bmonth == "December"] <- 12
+C1survey$bmonth[C1survey$bmonth == "January"] <- 1
+C1survey$bmonth[C1survey$bmonth == "june"] <- 6
+C1survey$bmonth[C1survey$bmonth == "June"] <- 6
+C1survey$bmonth[C1survey$bmonth == "May"] <- 5
+C1survey$bmonth[C1survey$bmonth == "November"] <- 11
+C1survey$bmonth[C1survey$bmonth == "October"] <- 10
+C1survey$bmonth[C1survey$bmonth == "Septemeber"] <- 9
+
+class(C1survey$bday)
+class(C1survey$bmonth)
+
+C1survey$bmonth <- as.numeric(C1survey$bmonth)
+C1survey$bday <- as.numeric(C1survey$bday)
+
+class(C1survey$bmonth)
+class(C1survey$bday)
+
+C1_summary_median <- C1survey %>%
+  summarise(
+    median_bmonth = median(bmonth, na.rm = TRUE),
+    .groups = "drop"
+  )
+C1_summary_median2 <- C1survey %>%
+  summarise(
+    median_bday = median(bday, na.rm = TRUE),
+    .groups = "drop"
+  )
+C1_summary_median
+C1_summary_median2
+
+#bmonth is 6 and bday is 18
+
+```
+6. a. Create a new variable called bseason that gives the season according to Northern Meteorological season in which respondents were born (winter = 12/1 to 2/29, spring = 3/1 to 5/31, summer = 6/1 to 8/31, fall = 9/1 to 11/30). b. Using the table function, print a table of Seasons in the columns and bmonths in the rows that allows you to check that the coding is correct c. Sum the columns using the addmargins function to answer the question of how many classmates were born in each season? Include your answer in the code.
+```{r setup, include=FALSE}
+
+C1survey <- C1survey %>%
+ mutate(bseason = bmonth) 
+
+C1survey$bseason[C1survey$bseason %in% c(12,1,2)] <- "winter"
+C1survey$bseason[C1survey$bseason %in% c(3:5)] <- "spring"
+C1survey$bseason[C1survey$bseason %in% c(6:8)] <- "summer"
+C1survey$bseason[C1survey$bseason %in% c(9:11)] <- "fall"
+
+table(C1survey$bmonth, C1survey$bseason, useNA = "always") 
+
+table_c1 <- table(C1survey$bmonth, C1survey$bseason, useNA = "always") 
+
+addmargins(table_c1, FUN = sum)
+
+#fall is 15, spring is 16, summer is 16, winter is 10, na is 1 
+```
+7. Pick your favorite variable or variables to analyze, come up with a question you want to answer with that variable or variables, generate the code, and provide an answer to your question. Describe what you did using comments (i.e. #’s).
+```{r setup, include=FALSE}
+#is there a correlation between whether people like cats and the type of bird they would be
+
+# Select the columns of interest
+chisquare_data <- C1survey %>% select(like_cats, larkORowl)
+
+# Create a contingency table for Highest educational level and Anemia level
+contingency_table <- table(chisquare_data$like_cats, chisquare_data$larkORowl)
+
+# View the contingency table
+print(contingency_table)
+
+# Perform chi-square test
+chi_square_test <- chisq.test(contingency_table)
+
+# View the results
+print(chi_square_test)
+
+#I fail to reject the null hypothesis that there is a correlation between whether people like cats and the type of bird they would be
+
+```
+```{r setup, include=FALSE}
+
+```
+
+
